@@ -17,22 +17,9 @@ const composeModal = $('#compose-modal');
 const DEFAULT_API_BASE = 'https://blog-api-41w6.onrender.com';
 
 function apiBase() {
-  const configured = localStorage.getItem('geigerblog-api-base') || window.GEIGERBLOG_API_URL || DEFAULT_API_BASE;
+  const configured = window.GEIGERBLOG_API_URL || DEFAULT_API_BASE;
   const normalized = configured.replace(/\/+$/, '');
   return normalized === 'http://localhost:2500' ? 'http://127.0.0.1:2500' : normalized;
-}
-
-function setApiBase(value) {
-  let normalized = value.trim().replace(/\/+$/, '');
-  if (!normalized) {
-    localStorage.removeItem('geigerblog-api-base');
-    return;
-  }
-  if (normalized === 'http://localhost:2500') normalized = 'http://127.0.0.1:2500';
-  let url;
-  try { url = new URL(normalized); } catch { throw new Error('Enter a valid API URL, including https://.'); }
-  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Use an HTTP or HTTPS API URL.');
-  localStorage.setItem('geigerblog-api-base', normalized);
 }
 
 async function request(path, options = {}) {
@@ -41,7 +28,7 @@ async function request(path, options = {}) {
   if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   let response;
   try { response = await fetch(`${apiBase()}${path}`, { ...options, headers }); }
-  catch { throw new Error('Could not reach the Geigerblog API. Check the API URL in connection settings.'); }
+  catch { throw new Error('Could not reach the Geigerblog API.'); }
   const text = await response.text();
   let data = null;
   if (text) {
@@ -214,7 +201,6 @@ function authMode(mode) {
 
 function openAuth(mode = 'login') {
   authMode(mode);
-  $('#api-base').value = apiBase();
   authModal.showModal();
 }
 
@@ -230,7 +216,6 @@ async function submitAuth(event) {
     return;
   }
   try {
-    setApiBase($('#api-base').value);
     const result = await request(isRegister ? '/api/auth/register' : '/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(Object.fromEntries(new FormData(event.currentTarget).entries())),
@@ -491,21 +476,9 @@ async function deleteAccount() {
   }
 }
 
-async function saveApi() {
-  try {
-    setApiBase($('#api-base').value);
-    authModal.close();
-    notice('API connection updated.');
-    await Promise.all([syncUser(), loadPosts()]);
-  } catch (error) {
-    errorIn('auth-error', error.message);
-  }
-}
-
 function init() {
   $('#date').textContent = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(new Date()).toUpperCase();
   $('#year').textContent = new Date().getFullYear();
-  $('#api-base').value = apiBase();
   $('#sign-in').addEventListener('click', openAuth);
   $('#create-account').addEventListener('click', () => openAuth('register'));
   $('#join').addEventListener('click', openAuth);
@@ -532,7 +505,6 @@ function init() {
       button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
     });
   });
-  $('#save-api').addEventListener('click', saveApi);
   $$('.tab').forEach((tab) => tab.addEventListener('click', () => authMode(tab.dataset.mode)));
   $('#compose-form').addEventListener('submit', submitPost);
   $('#profile-form').addEventListener('submit', updateProfile);
