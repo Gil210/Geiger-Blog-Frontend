@@ -1,16 +1,34 @@
-# Geigerblog frontend
+# Geigerblog Frontend
 
-The frontend is served independently from the Blog API project and defaults to the API at `http://127.0.0.1:2500`.
-It supports blog post management, account settings, and reading, posting, and deleting comments through the API.
+A responsive, vanilla HTML, CSS, and JavaScript web application for reading, publishing, and discussing stories on **Geigerblog**. It connects independently to the [Geigerblog REST API](https://blog-api-41w6.onrender.com) (`https://blog-api-41w6.onrender.com`).
 
-## Run locally
+## Live Links
 
-From this folder, run:
+- **Live Frontend:** `https://geiger-blog.onrender.com/`
+- **Backend API:**  `https://blog-api-41w6.onrender.com`
+- **API Documentation (Swagger UI):** `https://blog-api-41w6.onrender.com/api-docs`
 
-```powershell
-npm start
-```
+## Features
 
-Open <http://127.0.0.1:3000>. Start the Blog API separately on port 2500. To use a different API URL, open **Sign in → Connection settings**, enter the API base URL, then choose **Save & reconnect**. The choice is saved in this browser; clearing the field restores the default.
+- **Editorial Reading & Search:** Featured Editor's Pick showcase, story grid, full article modal view, and instant client-side search across titles, content, and authors.
+- **Role-Based Authentication:** Reader and Author registration (with invite-code verification for authors), JWT session persistence, profile updates, password changes, and account deletion.
+- **Author Story Management:** Create, edit, and delete blog posts with optional Cloudinary cover image uploads and image removal.
+- **Interactive Comments:** Read, post, and delete comments on stories with role- and ownership-based moderation controls.
 
-To choose a different frontend port, set `PORT` before running `npm start`.
+## Tech Stack
+
+- **Frontend:** Vanilla HTML5, CSS3, ES6+ JavaScript (`fetch` API)
+- **Local Static Server:** Node.js (`server.js`)
+- **Backend & Storage:** Node.js, Express, MongoDB Atlas, Cloudinary (hosted on Render)
+
+## Project Structure
+
+```text
+Geiger Blog/
+├── index.html      # Semantic layout, modals (auth, account, article, composer)
+├── styles.css      # Responsive styling and editorial theme
+├── app.js          # State management, API client, rendering, and UI interactions
+├── server.js       # Lightweight local static server
+├──.gitignore       # Ignoring Secret Variables
+├── package.json    # Project metadata and start script
+└── README.md       # Project documentation
