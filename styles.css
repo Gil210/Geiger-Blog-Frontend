@@ -509,6 +509,17 @@ footer > .footer-main small { color: var(--muted); font-size: 8px; font-weight: 
   font-style: italic;
   text-align: center;
 }
+.footer-api-link {
+  display: block;
+  width: fit-content;
+  margin: 12px auto 0;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-decoration: underline;
+  text-transform: uppercase;
+}
 
 dialog { color: var(--ink); }
 .modal {
