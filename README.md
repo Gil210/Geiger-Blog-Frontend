@@ -4,7 +4,7 @@ A responsive, vanilla HTML, CSS, and JavaScript web application for reading, pub
 
 ## Live Links
 
-- **Live Frontend:** `https://geiger-blog.onrender.com/`
+- **Live Frontend:** `https://geiger-blog.onrender.com`
 - **Backend API:**  `https://blog-api-41w6.onrender.com`
 - **API Documentation (Swagger UI):** `https://blog-api-41w6.onrender.com/api-docs`
 
