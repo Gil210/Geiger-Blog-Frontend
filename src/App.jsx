@@ -32,6 +32,17 @@ function canDeleteComment(comment, post, user) {
   );
 }
 
+function getCoverImages(post) {
+  const images = Array.isArray(post?.coverImages) && post.coverImages.length
+    ? post.coverImages
+    : post?.images;
+  if (Array.isArray(images) && images.length) return images.filter((image) => image?.url);
+  return post?.image?.url ? [post.image] : [];
+}
+
+const MAX_COVER_IMAGES = 10;
+const MAX_COVER_IMAGE_SIZE = 5 * 1024 * 1024;
+
 function Mark({ className = '' }) {
   return <span className={`brand-mark ${className}`} aria-hidden="true">G</span>;
 }
@@ -64,13 +75,34 @@ function Modal({ title, kicker, onClose, className = '', children }) {
 }
 
 function StoryArtwork({ post, feature = false }) {
-  if (post?.image?.url) {
-    return <img className={feature ? 'feature-image' : 'story-image'} src={post.image.url} alt={post.title || 'Story cover'} loading="lazy" />;
+  const coverImage = getCoverImages(post)[0];
+  if (coverImage) {
+    return <img className={feature ? 'feature-image' : 'story-image'} src={coverImage.url} alt={post.title || 'Story cover'} loading="lazy" />;
   }
   return (
     <div className={`artwork ${feature ? 'artwork-feature' : ''}`} aria-hidden="true">
       <span>{(post?.title || 'G').trim().charAt(0).toUpperCase()}</span>
       {feature && <small>GEIGER JOURNAL / VOL. 01</small>}
+    </div>
+  );
+}
+
+function CoverGallery({ post }) {
+  const images = getCoverImages(post);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  if (!images.length) return null;
+
+  return (
+    <div className="cover-gallery">
+      <img className="article-cover" src={images[activeIndex]?.url || images[0].url} alt={`${post.title || 'Story'} cover ${activeIndex + 1}`} />
+      {images.length > 1 && (
+        <div className="cover-gallery-controls">
+          <button type="button" onClick={() => setActiveIndex((index) => (index + images.length - 1) % images.length)} aria-label="Previous cover image">← Previous</button>
+          <span>{activeIndex + 1} / {images.length}</span>
+          <button type="button" onClick={() => setActiveIndex((index) => (index + 1) % images.length)} aria-label="Next cover image">Next →</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -139,6 +171,7 @@ export default function App() {
   const [composePost, setComposePost] = useState(null);
   const [composeError, setComposeError] = useState('');
   const [composeBusy, setComposeBusy] = useState(false);
+  const [selectedCoverFiles, setSelectedCoverFiles] = useState([]);
   const [profileError, setProfileError] = useState('');
   const [profileSuccess, setProfileSuccess] = useState('');
   const [passwordError, setPasswordError] = useState('');
@@ -290,28 +323,42 @@ export default function App() {
   function openComposer(post = null) {
     setComposePost(post);
     setComposeError('');
+    setSelectedCoverFiles([]);
     setModal('compose');
   }
 
   async function handlePostSubmit(event) {
     event.preventDefault();
     const form = event.currentTarget;
+    const coverFiles = Array.from(form.elements.coverImages.files || []);
+    setComposeError('');
+
+    if (coverFiles.length > MAX_COVER_IMAGES) {
+      setComposeError(`Choose no more than ${MAX_COVER_IMAGES} cover images.`);
+      return;
+    }
+
+    if (coverFiles.some((file) => file.size > MAX_COVER_IMAGE_SIZE)) {
+      setComposeError('Each cover image must be 5 MB or smaller.');
+      return;
+    }
+
     const data = new FormData();
     data.set('title', form.elements.title.value.trim());
     data.set('content', form.elements.content.value.trim());
     data.set('author', user?.name || '');
-    if (form.elements.image.files[0]) data.set('image', form.elements.image.files[0]);
-    if (composePost && form.elements.removeImage.checked && !form.elements.image.files[0]) {
+    coverFiles.forEach((file) => data.append('coverImages', file));
+    if (composePost && form.elements.removeImage?.checked && !coverFiles.length) {
       data.set('removeImage', 'true');
     }
 
-    setComposeError('');
     setComposeBusy(true);
     try {
       if (composePost) await api.updatePost(composePost._id, data);
       else await api.createPost(data);
       closeModal();
       showNotice(composePost ? 'Your story has been updated.' : 'Post successfully published.');
+      setSelectedCoverFiles([]);
       await loadPosts();
     } catch (error) {
       setComposeError(error.message);
@@ -591,7 +638,7 @@ export default function App() {
       {modal === 'article' && activePost && (
         <Modal title={activePost.title} kicker="GEIGERBLOG JOURNAL" onClose={closeModal} className="article-modal">
           <p className="article-byline">By {activePost.author || 'Geigerblog'} · {date(activePost.createdAt)}</p>
-          {activePost.image?.url && <img className="article-cover" src={activePost.image.url} alt={activePost.title} />}
+          <CoverGallery key={activePost._id} post={activePost} />
           <div className="article-body">{activePost.content}</div>
           {canManage(activePost, user) && <div className="article-actions"><Button onClick={() => openComposer(activePost)}>Edit story</Button><Button variant="outline" onClick={() => removePost(activePost)}>Delete story</Button></div>}
           <section className="comments">
@@ -625,8 +672,28 @@ export default function App() {
           <form className="form-stack" onSubmit={handlePostSubmit}>
             <Field label="Headline"><input name="title" defaultValue={composePost?.title || ''} maxLength="160" required placeholder="Give your story a title" /></Field>
             <Field label="Your story"><textarea name="content" defaultValue={composePost?.content || ''} rows="8" required placeholder="What would you like the world to know?" /></Field>
-            <Field label="Cover image" note="Optional · JPG, PNG, or WebP"><input name="image" type="file" accept="image/*" /></Field>
-            {composePost?.image?.url && <label className="remove-image"><input type="checkbox" name="removeImage" value="true" /> Remove current cover image</label>}
+            <Field label="Cover images" note={`Optional · Select up to ${MAX_COVER_IMAGES} images, 5 MB each. Choosing new images replaces the current cover set.`}>
+              <input
+                name="coverImages"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(event) => setSelectedCoverFiles(Array.from(event.target.files || []))}
+              />
+            </Field>
+            {selectedCoverFiles.length > 0 && (
+              <p className="cover-file-list" aria-live="polite">
+                Selected {selectedCoverFiles.length}: {selectedCoverFiles.map((file) => file.name).join(', ')}
+              </p>
+            )}
+            {composePost && getCoverImages(composePost).length > 0 && (
+              <div className="cover-preview-grid" aria-label="Current cover images">
+                {getCoverImages(composePost).map((image, index) => (
+                  <img key={image.publicId || image.url || index} src={image.url} alt={`Current cover ${index + 1}`} />
+                ))}
+              </div>
+            )}
+            {composePost && getCoverImages(composePost).length > 0 && <label className="remove-image"><input type="checkbox" name="removeImage" value="true" /> Remove all current cover images</label>}
             <Alert>{composeError}</Alert><Button className="full-button" disabled={composeBusy}>{composeBusy ? 'Saving…' : composePost ? 'Save changes →' : 'Publish story →'}</Button>
           </form>
         </Modal>

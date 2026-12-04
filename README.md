@@ -32,7 +32,7 @@ Set `VITE_API_URL` in the environment to use a different API host. The default i
 | Update profile | `PATCH /api/auth/profile` |
 | Change password | `PATCH /api/auth/password` |
 
-Authenticated requests include the stored bearer token. Story image uploads and image removal use multipart form data.
+Authenticated requests include the stored bearer token. Story cover images use multipart form data; publishing and editing support up to 10 files (5 MB each) under the repeated `coverImages` field. Editing without new files preserves existing covers, while selecting new files replaces the cover set.
 
 ## Stack
 
