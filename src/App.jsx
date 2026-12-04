@@ -33,11 +33,15 @@ function canDeleteComment(comment, post, user) {
 }
 
 function getCoverImages(post) {
-  const images = Array.isArray(post?.coverImages) && post.coverImages.length
-    ? post.coverImages
-    : post?.images;
-  if (Array.isArray(images) && images.length) return images.filter((image) => image?.url);
-  return post?.image?.url ? [post.image] : [];
+  for (const images of [post?.coverImages, post?.images]) {
+    if (!Array.isArray(images)) continue;
+    const covers = images
+      .map((image) => ({ ...image, url: image?.url || image?.image?.url }))
+      .filter((image) => image.url);
+    if (covers.length) return covers;
+  }
+  const image = post?.image;
+  return image?.url ? [image] : image?.image?.url ? [image.image] : [];
 }
 
 const MAX_COVER_IMAGES = 10;
@@ -76,8 +80,17 @@ function Modal({ title, kicker, onClose, className = '', children }) {
 
 function StoryArtwork({ post, feature = false }) {
   const coverImage = getCoverImages(post)[0];
-  if (coverImage) {
-    return <img className={feature ? 'feature-image' : 'story-image'} src={coverImage.url} alt={post.title || 'Story cover'} loading="lazy" />;
+  const [failedImageUrl, setFailedImageUrl] = useState('');
+  if (coverImage && failedImageUrl !== coverImage.url) {
+    return (
+      <img
+        className={feature ? 'feature-image' : 'story-image'}
+        src={coverImage.url}
+        alt={post.title || 'Story cover'}
+        loading={feature ? 'eager' : 'lazy'}
+        onError={() => setFailedImageUrl(coverImage.url)}
+      />
+    );
   }
   return (
     <div className={`artwork ${feature ? 'artwork-feature' : ''}`} aria-hidden="true">
