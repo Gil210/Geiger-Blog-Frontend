@@ -274,7 +274,7 @@ main { overflow: hidden; }
 .empty-symbol { color: var(--wine); font-family: var(--display); font-size: 39px; font-weight: 800; }
 .spinner { width: 18px; height: 18px; border: 2px solid #d5ddd1; border-top-color: var(--wine); border-radius: 50%; animation: spin .75s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.notice { position: relative; margin: 0 0 21px; padding: 13px 45px 13px 15px; border-left: 4px solid #397d62; color: var(--forest); background: #e3ebe0; font-size: 12px; line-height: 1.5; }
+.notice { position: fixed; z-index: 20; top: 16px; right: 16px; width: min(420px, calc(100vw - 32px)); margin: 0; padding: 13px 45px 13px 15px; border-left: 4px solid #397d62; color: var(--forest); background: #e3ebe0; box-shadow: 0 8px 28px #051b1526; font-size: 12px; line-height: 1.5; }
 .notice-error { border-color: var(--wine); color: #702c41; background: #f0e3e7; }
 .notice button { position: absolute; top: 7px; right: 12px; border: 0; color: inherit; background: transparent; font-size: 21px; }
 

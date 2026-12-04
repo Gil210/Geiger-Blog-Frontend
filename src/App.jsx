@@ -262,8 +262,13 @@ export default function App() {
     try {
       await api.createComment(activePost._id, form.elements.content.value.trim());
       form.reset();
-      await refreshComments(activePost._id);
       showNotice('Comment successfully posted.');
+      setCommentsError('');
+      try {
+        await refreshComments(activePost._id);
+      } catch (error) {
+        setCommentsError(error.message);
+      }
     } catch (error) {
       setCommentError(error.message);
     } finally {
@@ -306,7 +311,7 @@ export default function App() {
       if (composePost) await api.updatePost(composePost._id, data);
       else await api.createPost(data);
       closeModal();
-      showNotice(composePost ? 'Your story has been updated.' : 'Your story is now published.');
+      showNotice(composePost ? 'Your story has been updated.' : 'Post successfully published.');
       await loadPosts();
     } catch (error) {
       setComposeError(error.message);
@@ -442,6 +447,8 @@ export default function App() {
         </div>
       </header>
 
+      {notice && <div className={`notice ${notice.error ? 'notice-error' : ''}`} role="status">{notice.message}<button type="button" onClick={() => setNotice(null)} aria-label="Dismiss notification">×</button></div>}
+
       <main>
         <section className="hero" id="about">
           <div className="hero-copy">
@@ -496,7 +503,6 @@ export default function App() {
             </div>
           </div>
 
-          {notice && <div className={`notice ${notice.error ? 'notice-error' : ''}`} role="status">{notice.message}<button type="button" onClick={() => setNotice(null)} aria-label="Dismiss notification">×</button></div>}
           {loading && <div className="loading-state"><span className="spinner" /> Gathering today's stories…</div>}
           {!loading && loadError && <div className="empty-state"><span className="empty-symbol">!</span><h3>The journal is out of reach</h3><p>{loadError}</p><Button variant="outline" onClick={loadPosts}>Try again</Button></div>}
           {!loading && !loadError && filteredPosts.length > 0 && (
