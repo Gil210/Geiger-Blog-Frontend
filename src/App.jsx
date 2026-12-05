@@ -185,6 +185,8 @@ export default function App() {
   const [composeError, setComposeError] = useState('');
   const [composeBusy, setComposeBusy] = useState(false);
   const [selectedCoverFiles, setSelectedCoverFiles] = useState([]);
+  const selectedCoverFilesRef = useRef([]);
+  const coverInputRef = useRef(null);
   const [profileError, setProfileError] = useState('');
   const [profileSuccess, setProfileSuccess] = useState('');
   const [passwordError, setPasswordError] = useState('');
@@ -193,6 +195,10 @@ export default function App() {
 
   const showNotice = (message, error = false) => setNotice({ message, error });
   const closeModal = () => setModal(null);
+  const updateSelectedCoverFiles = (files) => {
+    selectedCoverFilesRef.current = files;
+    setSelectedCoverFiles(files);
+  };
 
   async function loadPosts() {
     setLoading(true);
@@ -336,14 +342,30 @@ export default function App() {
   function openComposer(post = null) {
     setComposePost(post);
     setComposeError('');
-    setSelectedCoverFiles([]);
+    updateSelectedCoverFiles([]);
     setModal('compose');
+  }
+
+  function handleCoverFileSelection(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (selectedCoverFilesRef.current.length >= MAX_COVER_IMAGES) {
+      setComposeError(`Choose no more than ${MAX_COVER_IMAGES} cover images.`);
+      return;
+    }
+    if (file.size > MAX_COVER_IMAGE_SIZE) {
+      setComposeError('Each cover image must be 5 MB or smaller.');
+      return;
+    }
+    setComposeError('');
+    updateSelectedCoverFiles([...selectedCoverFilesRef.current, file]);
   }
 
   async function handlePostSubmit(event) {
     event.preventDefault();
     const form = event.currentTarget;
-    const coverFiles = Array.from(form.elements.coverImages.files || []);
+    const coverFiles = selectedCoverFilesRef.current;
     setComposeError('');
 
     if (coverFiles.length > MAX_COVER_IMAGES) {
@@ -371,7 +393,7 @@ export default function App() {
       else await api.createPost(data);
       closeModal();
       showNotice(composePost ? 'Your story has been updated.' : 'Post successfully published.');
-      setSelectedCoverFiles([]);
+      updateSelectedCoverFiles([]);
       await loadPosts();
     } catch (error) {
       setComposeError(error.message);
@@ -685,19 +707,32 @@ export default function App() {
           <form className="form-stack" onSubmit={handlePostSubmit}>
             <Field label="Headline"><input name="title" defaultValue={composePost?.title || ''} maxLength="160" required placeholder="Give your story a title" /></Field>
             <Field label="Your story"><textarea name="content" defaultValue={composePost?.content || ''} rows="8" required placeholder="What would you like the world to know?" /></Field>
-            <Field label="Cover images" note={`Optional · Select up to ${MAX_COVER_IMAGES} images, 5 MB each. Choosing new images replaces the current cover set.`}>
+            <div className="field">
+              <span>Cover images</span>
               <input
-                name="coverImages"
+                ref={coverInputRef}
+                className="cover-file-input"
                 type="file"
                 accept="image/*"
-                multiple
-                onChange={(event) => setSelectedCoverFiles(Array.from(event.target.files || []))}
+                onChange={handleCoverFileSelection}
               />
-            </Field>
+              <Button type="button" variant="outline" onClick={() => coverInputRef.current?.click()} disabled={selectedCoverFiles.length >= MAX_COVER_IMAGES}>
+                {selectedCoverFiles.length ? 'Add another image' : 'Select an image'}
+              </Button>
+              <small className="field-note">Optional · Add up to {MAX_COVER_IMAGES} images, one at a time (5 MB each). Choosing new images replaces the current cover set.</small>
+            </div>
             {selectedCoverFiles.length > 0 && (
-              <p className="cover-file-list" aria-live="polite">
-                Selected {selectedCoverFiles.length}: {selectedCoverFiles.map((file) => file.name).join(', ')}
-              </p>
+              <>
+                <p className="cover-file-count" role="status">{selectedCoverFiles.length} {selectedCoverFiles.length === 1 ? 'image' : 'images'} selected</p>
+                <ul className="cover-file-list">
+                  {selectedCoverFiles.map((file, index) => (
+                    <li key={`${file.name}-${file.lastModified}-${index}`}>
+                      <span>Image {index + 1} selected: {file.name}</span>
+                      <button type="button" onClick={() => updateSelectedCoverFiles(selectedCoverFilesRef.current.filter((_, fileIndex) => fileIndex !== index))} aria-label={`Remove ${file.name}`}>Remove</button>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
             {composePost && getCoverImages(composePost).length > 0 && (
               <div className="cover-preview-grid" aria-label="Current cover images">
